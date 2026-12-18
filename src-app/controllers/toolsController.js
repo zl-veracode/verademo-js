@@ -8,7 +8,7 @@ function showTools(req, res) {
 }
 // Performs actions on tools page
 async function processTools(req, res) {
-    console.log("Request body:", req.body); // Log the entire request body
+    console.log("Request body:", JSON.stringify(req.body)); // Log the entire request body
     let host = req.body.host;
     let fortuneFile = req.body.fortuneFile;
 
@@ -36,12 +36,14 @@ console.log("Pinging " + JSON.stringify(host));
         }, 5000);
         try {
 const hostWhiteList = ['localhost', '127.0.0.1', '8.8.8.8', 'google.com', 'example.com'];
-if (!hostWhiteList.includes(host)) {
+const hostIndex = hostWhiteList.indexOf(host);
+if (hostIndex === -1) {
     clearTimeout(timer);
     reject("Host not in whitelist");
     return;
 }
-let pingProcess = child_process.execFile('ping', ['-c', '1', host]);
+const safeHost = hostWhiteList[hostIndex];
+let pingProcess = child_process.execFile('ping', ['-c', '1', safeHost]);
             pingProcess.stdout.on('data', (data) => {
                 output += data.toString();
             });
@@ -83,10 +85,17 @@ console.log(fortuneRiddle.RiddleData())
 return fortuneRiddle.RiddleData();
     } else {
         return new Promise((resolve, reject) => {
-            let cmd = "fortune " + fortuneFile;
             let output=""
             try{
 const pathWhiteList = ['fortune'];
+const fortuneFileWhiteList = ['computers', 'cookie', 'definitions', 'miscellaneous', 'people', 'platitudes', 'politics', 'science', 'wisdom'];
+const fortuneFileIndex = fortuneFileWhiteList.indexOf(fortuneFile);
+if (fortuneFileIndex === -1) {
+    reject("Fortune file not in whitelist");
+    return;
+}
+const safeFortuneFile = fortuneFileWhiteList[fortuneFileIndex];
+let cmd = "fortune " + safeFortuneFile;
 var [cmdPath, ...params] = cmd.split(' ');
 pathWhiteList.includes(cmdPath) && child_process.execFileSync(cmdPath, params, (error, stdout, stderr) => {
     if (error) {
